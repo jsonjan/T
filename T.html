@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>T</title>
+<meta name="claude:search" content="Koyu mor sinematik arka planda, küçük piksel hücrelerden oluşan 3 boyutlu çiçek buketi: gelincik, kırmızı gül, lotus, moon flower ve zambak. Saplar uzar, çiçekler açar. Animasyon bitince parmakla her yöne serbestçe döndürülür, iki parmakla yakınlaştırılır.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120a1f">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 85% at 50% 22%,#2d1b48 0%,#170d28 55%,#08050f 100%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(190,150,255,.05) 0 38px,rgba(0,0,0,0) 38px 90px);-webkit-mask-image:linear-gradient(#000,transparent 70%);mask-image:linear-gradient(#000,transparent 70%)}
+canvas{position:fixed;left:0;top:0;display:block;touch-action:none;cursor:grab;image-rendering:pixelated;image-rendering:crisp-edges;
+-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent 78%),linear-gradient(180deg,#000 72%,transparent 72%);
+mask-image:linear-gradient(90deg,#000 78%,transparent 78%),linear-gradient(180deg,#000 72%,transparent 72%);
+-webkit-mask-composite:source-in;mask-composite:intersect}
+canvas:active{cursor:grabbing}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,s)=>a+(b-a)*s,eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const V=THREE.Vector3,TC=THREE.Color;
+const VM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+const fm=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide});
+// ---- yaprak/taç yaprağı üreticisi ----
+function petalGeo(o){const nu=o.nu||6,nv=o.nv||10,P=[],C=[],I=[],dv=o.L/nv,st=o.st.map(s=>[s[0],new TC(s[1])]),sp=[];let y=0,z=0;
+for(let j=0;j<=nv;j++){const th=(o.th||0)+o.bend*(j/nv);sp.push([y,z,th]);y+=Math.cos(th)*dv;z+=Math.sin(th)*dv}
+const col=new TC();
+for(let j=0;j<=nv;j++){const v=j/nv,[sy,sz,th]=sp[j],w=o.W*Math.pow(Math.sin(Math.PI*Math.pow(v,o.a)),o.b)+.002;
+let k=1;while(k<st.length-1&&v>st[k][0])k++;const q=clamp((v-st[k-1][0])/(st[k][0]-st[k-1][0]));
+for(let i=0;i<=nu;i++){const u=-1+2*i/nu,off=-(o.cup||0)*u*u*o.W*(.25+v*.75)+(o.rip||0)*Math.sin(u*4+v*9+(o.sd||0));
+P.push(u*w,sy-Math.sin(th)*off,sz+Math.cos(th)*off);col.copy(st[k-1][1]).lerp(st[k][1],q);
+if(o.spk&&v>.15&&v<.65&&Math.abs(u)<.6&&Math.abs(Math.sin(i*12.9+j*78.2)*43758.5)%1<.22)col.setHex(o.spk);C.push(col.r,col.g,col.b)}}
+for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;I.push(a,c,b,b,c,d)}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();return g}
+function addP(g,rec,geo,az,a,b,d,off,y){const pv=new THREE.Object3D();pv.rotation.y=az;pv.position.set(Math.sin(az)*off,y||0,Math.cos(az)*off);const m=new THREE.Mesh(geo,VM);m.rotation.x=a;pv.add(m);g.add(pv);rec.push({m,a,b,d})}
+const fl=(g,rec)=>({g,upd(b){for(const r of rec)r.m.rotation.x=lerp(r.a,r.b,eo(clamp((b-r.d)/.6)))}});
+function ring(g,n,r,y,h,rad,tilt,col,tip){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,pv=new THREE.Object3D(),inn=new THREE.Object3D();pv.rotation.y=a;pv.position.y=y;inn.rotation.x=tilt;
+const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,h,4),fm(col));m.position.y=h/2;inn.add(m);inn.position.z=r;pv.add(inn);
+if(tip){const t=new THREE.Mesh(new THREE.SphereGeometry(rad*2.2,5,4),fm(tip));t.position.y=h;t.scale.y=1.5;inn.add(t)}g.add(pv)}}
+// ---- çiçekler ----
+function poppy(){const g=new THREE.Group(),rec=[],st=[[0,0x1a0710],[.2,0x2a0a14],[.3,0xe0261c],[.75,0xff4a2a],[1,0xff8a55]];
+const A=petalGeo({L:1.15,W:.66,a:.72,b:.42,cup:.6,bend:.5,rip:.06,st,nu:8}),B=petalGeo({L:1,W:.58,a:.72,b:.42,cup:.6,bend:.3,rip:.07,st,sd:2,nu:8});
+for(let i=0;i<2;i++)addP(g,rec,A,i*Math.PI+.2,.12,1,0,.05);for(let i=0;i<2;i++)addP(g,rec,B,i*Math.PI+Math.PI/2+.2,.18,.9,.12,.04);
+const p=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.12,8),fm(0x9bb54a));p.position.y=.14;g.add(p);ring(g,24,.28,.1,.2,.016,.3,0x15101c);return fl(g,rec)}
+function rose(){const g=new THREE.Group(),rec=[],st=[[0,0x3a040c],[.3,0x860a1a],[.7,0xc4122a],[1,0xe0304a]];
+[[3,.55,.42,0,.05,.12,-.6,.9,0],[4,.7,.5,.06,.1,.3,-.3,.8,.05],[5,.85,.56,.1,.2,.55,0,.7,.1],[6,1,.62,.15,.35,.85,.35,.6,.18],[7,1.1,.66,.2,.5,1.15,.7,.5,.28]].forEach((l,k)=>{
+const geo=petalGeo({L:l[1],W:l[2],a:.8,b:.4,cup:l[7],bend:l[6],rip:.04,st,sd:k,nu:8});for(let i=0;i<l[0];i++)addP(g,rec,geo,i*Math.PI*2/l[0]+k*.8,l[4],l[5],l[8],l[3],-k*.05)});
+const sep=petalGeo({L:.6,W:.13,a:.8,b:.8,bend:1,st:[[0,0x2a7a40],[1,0x6cc27c]]});for(let i=0;i<5;i++)addP(g,rec,sep,i*1.26,2,2.3,0,.05,-.12);
+const r=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),fm(0x3f9a4a));r.position.y=-.15;g.add(r);return fl(g,rec)}
+function lotus(){const g=new THREE.Group(),rec=[],st=[[0,0xfff2f6],[.45,0xffc3d8],[.85,0xff6fa6],[1,0xff3e8a]];
+[[6,1,.34,0,.35,.15,0],[8,1.2,.38,.2,.7,.4,.35],[8,1.35,.4,.1,1.15,.2,.7]].forEach((l,k)=>{const geo=petalGeo({L:l[1],W:l[2],a:.85,b:.9,cup:.45,bend:.25,rip:.03,st,sd:k,nu:6,nv:12});
+for(let i=0;i<l[0];i++)addP(g,rec,geo,i*Math.PI*2/l[0]+k*.4,l[3],l[4],l[5],.05+k*.02,-k*.03)});
+const p=new THREE.Mesh(new THREE.CylinderGeometry(.28,.2,.16,10),fm(0xc9d44a));p.position.y=.14;g.add(p);
+for(let i=0;i<7;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.02,5),fm(0x5a6a1a));const a=i*2.4,r=i?.14:0;d.position.set(Math.sin(a)*r,.23,Math.cos(a)*r);g.add(d)}
+ring(g,28,.36,.1,.28,.018,.25,0xffd23a);return fl(g,rec)}
+function moon(){const g=new THREE.Group(),pts=[[.05,-1.1],[.06,-.7],[.08,-.2],[.16,.08],[.38,.3],[.7,.48],[1,.55],[1.02,.5]].map(p=>new THREE.Vector2(p[0],p[1])),
+geo=new THREE.LatheGeometry(pts,40),pos=geo.attributes.position,cs=[],c=new TC();
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),th=Math.atan2(z,x),r=Math.hypot(x,z),k=clamp(y/.55),cs5=Math.cos(5*th),r2=r*(1+.14*k*cs5);
+pos.setXYZ(i,Math.cos(th)*r2,y+1.1-.1*k*(1-cs5)/2,Math.sin(th)*r2);
+if(k>.2&&cs5>.93)c.setHex(0xb7e3a8);else if(y<-.15)c.setHex(0xdff0c4);else c.setHex(0xf7f2ff).lerp(new TC(0xe6dcff),k*.5);cs.push(c.r,c.g,c.b)}
+geo.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));geo.computeVertexNormals();g.add(new THREE.Mesh(geo,VM));
+return{g,upd(b){g.children[0].scale.set(lerp(.35,1,eo(clamp(b))),1,lerp(.35,1,eo(clamp(b))))}}}
+function lily(){const g=new THREE.Group(),rec=[],st=[[0,0xcfe6a0],[.25,0xfffbf0],[1,0xf4efff]],
+A=petalGeo({L:1.5,W:.4,a:.9,b:1.1,cup:.3,bend:.95,rip:.03,st,nu:6,nv:14,spk:0xb0507a}),B=petalGeo({L:1.45,W:.34,a:.9,b:1.1,cup:.4,bend:.9,rip:.03,st,sd:2,nu:6,nv:14,spk:0xb0507a});
+for(let i=0;i<3;i++){addP(g,rec,A,i*2.094,.15,.85,0,.04);addP(g,rec,B,i*2.094+1.047,.2,.75,.1,.04)}
+ring(g,6,.05,0,1.1,.014,.3,0xf4efff,0xc85a14);const p=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.3,4),fm(0xe6f2c0));p.position.y=.65;p.rotation.x=.12;g.add(p);return fl(g,rec)}
+function bud(kind){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),fm(kind?0xcfe6a0:0x4a9a3a));m.scale.set(1,kind?2.6:1.3,1);m.position.y=kind?.7:.35;g.add(m);
+if(!kind){const t=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),fm(0xe0261c));t.position.y=.62;g.add(t)}return{g,upd(){}}}
+// ---- buket ----
+const HD=[{f:rose,e:[-1.9,8.3,.2],s:1.15,k:.7},{f:lily,e:[2.8,8,-.4],s:1,k:.3},{f:lotus,e:[-3.2,5.8,.4],s:1,k:.4},{f:poppy,e:[3,5,.8],s:1,k:.35},
+{f:moon,e:[.8,10.2,-.6],s:.95,k:.5},{f:poppy,e:[1.7,3,1.8],s:.7,k:.3},{f:()=>bud(0),e:[-3.3,9.6,-.8],s:1,k:.9},{f:()=>bud(1),e:[3.6,3.3,-.8],s:1,k:.5},
+{f:rose,e:[.4,6,1.6],s:.85,k:.6},{f:lotus,e:[-1.9,3.4,1.2],s:.7,k:.4}];
+HD.length=0;
+const pol=(ph,rho,y)=>[Math.sin(ph)*rho,y,Math.cos(ph)*rho],mk=(f,ph,rho,y,s,k)=>HD.push({f,e:pol(ph,rho,y),s,k});
+mk(moon,0,0,10.2,.95,.9);
+mk(rose,.4,2.2,8.6,1.1,.6);mk(lily,1.97,2.2,8.6,1,.5);mk(lotus,3.54,2.2,8.6,.95,.5);mk(rose,5.11,2.2,8.6,1.05,.6);
+mk(poppy,.9,3.1,6.3,1,.35);mk(lotus,2.16,3.1,6.3,1,.4);mk(lily,3.41,3.1,6.3,.95,.3);mk(poppy,4.67,3.1,6.3,1,.35);mk(moon,5.93,3.1,6.3,.85,.4);
+mk(rose,.1,2.8,4.2,.8,.5);mk(poppy,1.67,2.8,4.2,.7,.3);mk(lotus,3.24,2.8,4.2,.7,.4);mk(lily,4.81,2.8,4.2,.75,.3);
+const rend=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,alpha:true});rend.setClearColor(0,0);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xb9a6ff,0x2a1740,.75));
+const kl=new THREE.DirectionalLight(0xfff0e0,.95);kl.position.set(3,5,4);scene.add(kl);const rl=new THREE.DirectionalLight(0xa890ff,.55);rl.position.set(-4,2,-4);scene.add(rl);
+const group=new THREE.Group(),bq=new THREE.Group();bq.position.y=-6.2;group.add(bq);scene.add(group);
+const stems=[],heads=[],leaves=[],stemMat=fm(0x4aa65a),SEG=48,RAD=6;
+HD.forEach((h,i)=>{const e=new V(...h.e),b=new V((i-4)*.02,0,(i%3-1)*.04),c=new V(e.x*.3,e.y*.5,e.z*.3),curve=new THREE.QuadraticBezierCurve3(b,c,e),
+geo=new THREE.TubeGeometry(curve,SEG,.05,RAD,false),m=new THREE.Mesh(geo,stemMat);m.frustumCulled=false;bq.add(m);
+const ts=.3+i*.33,dur=3.5;stems.push({geo,curve,ts,dur,n:geo.index.count});
+const hd=new THREE.Group(),f=h.f();hd.add(f.g);hd.position.copy(e);const tg=curve.getTangent(1),dir=tg.clone().multiplyScalar(.6).add(new V(0,h.k,0)).normalize();
+hd.quaternion.setFromUnitVectors(new V(0,1,0),dir);hd.scale.setScalar(0);bq.add(hd);heads.push({hd,f,s:h.s,t:ts+dur})});
+const lg=petalGeo({L:1.5,W:.38,a:.9,b:.9,cup:.3,bend:.6,rip:.04,st:[[0,0x1f6a3a],[.5,0x3fa65a],[1,0x7fd18c]],nu:6,nv:10});
+[[0,.3,.6],[1,.4,3.6],[2,.28,-.9],[3,.45,2.4],[4,.35,.2],[5,.42,-2.2],[3,.2,4.4],[0,.22,-2.6]].forEach((l,k)=>{const P=stems[l[0]].curve.getPoint(l[1]),pv=new THREE.Object3D(),m=new THREE.Mesh(lg,VM);
+pv.position.copy(P);pv.rotation.y=l[2];m.rotation.x=1.15;pv.add(m);pv.scale.setScalar(0);bq.add(pv);leaves.push({pv,t:2+k*.45})});
+const rb=new THREE.Group(),rm=fm(0x9a7bff),tor=new THREE.Mesh(new THREE.TorusGeometry(.38,.07,6,14),rm);tor.rotation.x=Math.PI/2;rb.add(tor);
+for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),rm);l.scale.set(1.7,1,.35);l.position.set(s*.22,0,.3);l.rotation.z=s*.4;rb.add(l);
+const t=new THREE.Mesh(new THREE.BoxGeometry(.08,.5,.03),rm);t.position.set(s*.1,-.3,.3);t.rotation.z=s*.25;rb.add(t)}
+rb.position.y=.9;rb.scale.setScalar(0);bq.add(rb);
+// ---- boyut / hücre ----
+const cv=rend.domElement;let base=30;
+function size(){const c=innerWidth<700?3:4,w=Math.ceil(innerWidth/c),h=Math.ceil(innerHeight/c);rend.setSize(w,h,false);cv.style.width=w*c+'px';cv.style.height=h*c+'px';
+cv.style.webkitMaskSize=cv.style.maskSize=c+'px '+c+'px';cam.aspect=w/h;cam.updateProjectionMatrix();
+base=6.4/(Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*Math.min(1,w/h))}
+addEventListener('resize',size);size();
+// ---- serbest döndürme ----
+const X=new V(1,0,0),Y=new V(0,1,0),q1=new THREE.Quaternion(),q2=new THREE.Quaternion();
+group.quaternion.setFromEuler(new THREE.Euler(.25,.5,0));
+let ptrs=new Map(),vx=0,vy=0,zoom=1,pd=0,t0=performance.now(),last=t0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size==2){const[a,b]=[...ptrs.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+if(ptrs.size==1){const dx=e.clientX-p[0],dy=e.clientY-p[1];vy=dx*.009*60;vx=dy*.009*60;rot(dx*.009,dy*.009)}
+ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+if(ptrs.size==2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom=clamp(zoom*pd/d,.5,1.6);pd=d}});
+const up=e=>{ptrs.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+addEventListener('wheel',e=>{zoom=clamp(zoom*(1+e.deltaY*.001),.5,1.6)},{passive:true});
+function rot(dy,dx){group.quaternion.premultiply(q1.setFromAxisAngle(X,dx)).premultiply(q2.setFromAxisAngle(Y,dy))}
+function loop(now){const dt=Math.min(.05,(now-last)/1000),t=(now-t0)/1000;last=now;
+for(const s of stems){s.geo.setDrawRange(0,Math.floor(clamp((t-s.ts)/s.dur)*SEG)*RAD*6)}
+for(const h of heads){const b=clamp((t-h.t)/2.6);h.hd.scale.setScalar(h.s*eo(clamp(b*3)));h.f.upd(b)}
+for(const l of leaves)l.pv.scale.setScalar(eo(clamp((t-l.t)/1.5)));
+rb.scale.setScalar(eo(clamp((t-6.5)/.8)));
+if(!ptrs.size){rot(vy*dt,vx*dt);vx*=Math.pow(.05,dt);vy+=(.22-vy)*Math.min(1,dt*1.2)}
+cam.position.set(0,0,base*lerp(1.0,.74,eio(clamp((t-5)/8)))*zoom);rend.render(scene,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body></html>
